@@ -694,3 +694,24 @@
   color: var(--text-charcoal);
   line-height: 1.4;
 }
+.remove-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #b91c1c;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.remove-link-btn:hover {
+  background-color: #fee2e2;
+  border-color: #fecaca;
+}

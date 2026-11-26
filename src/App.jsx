@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./styles/theme.css";
 import { FeedbackProvider } from "./components/FeedbackContext";
 import Navbar from "./components/Navbar";
@@ -12,6 +12,7 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import PoliciesPage from "./pages/PoliciesPage";
+import ScrollToTop from "./components/ScrollToTop";
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -42,6 +43,7 @@ export default function App() {
             flexDirection: "column",
           }}
         >
+          <ScrollToTop />
           <Navbar
             user={user}
             cartCount={cart.reduce((s, i) => s + i.quantity, 0)}
