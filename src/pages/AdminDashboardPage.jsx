@@ -6,10 +6,11 @@ import { useFeedback } from "../components/FeedbackContext";
 import OfflineCustomersSection from "../components/OfflineCustomersSection";
 import OfflineCustomersList from "../components/OfflineCustomersList";
 import MeasurementSpecCell from "../components/MeasurementSpecCell";
+import VideoConsultationsAdmin from "../components/VideoConsultationsAdmin";
+import AdminNotificationBell from "../components/AdminNotificationBell";
 import "../styles/AdminDashboard.css";
 import "../styles/MeasurementForm.css";
 import "../styles/CartAndGallery.css";
-import VideoConsultationsAdmin from "../components/VideoConsultationsAdmin";
 
 const HANDOVER_LABELS = {
   STUDIO_DROPOFF: "Manikonda Studio Drop-off",
@@ -518,7 +519,26 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="container">
-      <h2 className="page-title">SAGA Boutique — Admin Control Center</h2>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+          marginBottom: "8px",
+        }}
+      >
+        <h2 className="page-title" style={{ margin: 0 }}>
+          SAGA Boutique — Admin Control Center
+        </h2>
+        <AdminNotificationBell
+          onSelectOrder={() => {
+            setTab("ORDERS");
+            refreshData();
+          }}
+        />
+      </div>
 
       <div className="admin-tabs" style={{ flexWrap: "wrap" }}>
         {[
@@ -1284,7 +1304,7 @@ export default function AdminDashboardPage() {
                               }}
                             >
                               Front: {it.measurementSnapshot?.frontNeck || "—"}{" "}
-                              • Back: {it.measurementSnapshot?.backNeck || "—"}
+                              - Back: {it.measurementSnapshot?.backNeck || "—"}
                             </span>
                           )}
 

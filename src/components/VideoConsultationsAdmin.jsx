@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { adminApi } from "../api/adminApi";
 import { useFeedback } from "./FeedbackContext";
+import BoutiqueDatePicker from "./BoutiqueDatePicker";
 
 const PRESET_SLOTS = [
   "10:00 AM - 10:30 AM",
@@ -107,27 +108,20 @@ export default function VideoConsultationsAdmin() {
       >
         <h3 style={{ marginTop: 0 }}>Publish Daily Video Consultation Slots</h3>
 
-        <div className="measure-grid">
-          <div className="input-group">
-            <label>Date *</label>
-            <input
-              type="date"
-              value={date}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </div>
+        <BoutiqueDatePicker
+          value={date}
+          minDate={new Date().toISOString().split("T")[0]}
+          onChange={(iso) => setDate(iso)}
+        />
 
-          <div className="input-group">
-            <label>Default Meet / Video Link (Optional)</label>
-            <input
-              type="text"
-              placeholder="e.g., https://meet.google.com/xxx-xxxx-xxx"
-              value={meetingLink}
-              onChange={(e) => setMeetingLink(e.target.value)}
-            />
-          </div>
+        <div className="input-group" style={{ marginBottom: "14px" }}>
+          <label>Default Meet / Video Link (Optional)</label>
+          <input
+            type="text"
+            placeholder="e.g., https://meet.google.com/xxx-xxxx-xxx"
+            value={meetingLink}
+            onChange={(e) => setMeetingLink(e.target.value)}
+          />
         </div>
 
         <label

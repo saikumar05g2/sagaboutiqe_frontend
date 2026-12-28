@@ -1,12 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import MeasurementForm from "../components/MeasurementForm";
+import BoutiqueDatePicker from "../components/BoutiqueDatePicker";
 import { useFeedback } from "../components/FeedbackContext";
 import { storeApi } from "../api/storeApi";
 import "../styles/MeasurementForm.css";
 import "../styles/CartAndGallery.css";
 
-const SIZE_OPTIONS = ["S", "M", "L", "XL", "CUSTOMISED", "ONLINE_CONSULTATION"];
+const SIZE_OPTIONS = [
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "XXXL",
+  "CUSTOMISED",
+  "ONLINE_CONSULTATION",
+];
+
+const SIZE_CHART_DATA = [
+  { size: "S", bust: '34"', waist: '28"', hip: '37"', shoulder: '14"' },
+  { size: "M", bust: '36"', waist: '30"', hip: '39"', shoulder: '14.5"' },
+  { size: "L", bust: '38"', waist: '32"', hip: '41"', shoulder: '15"' },
+  { size: "XL", bust: '40"', waist: '34"', hip: '43"', shoulder: '15.5"' },
+  { size: "XXL", bust: '42"', waist: '36"', hip: '45"', shoulder: '16"' },
+  { size: "XXXL", bust: '44"', waist: '38"', hip: '47"', shoulder: '16.5"' },
+];
 
 const FRONT_NECK_OPTIONS = [
   { id: "Round Neck", label: "Round", path: "M 18 14 C 20 34, 40 34, 42 14" },
@@ -80,14 +99,12 @@ function NecklineIcon({ path, dots, active }) {
       aria-hidden="true"
       style={{ display: "block", margin: "0 auto 4px auto" }}
     >
-      {/* Subtle garment shoulder outline */}
       <path
         d="M 8 18 L 18 14 L 42 14 L 52 18 L 54 46 L 6 46 Z"
         stroke={active ? "rgba(255,255,255,0.28)" : "#e5e0d8"}
         strokeWidth="1.5"
         fill={active ? "rgba(255,255,255,0.06)" : "#ffffff"}
       />
-      {/* Neckline cut */}
       <path
         d={path}
         stroke={active ? "#ffffff" : "#1b4332"}
@@ -115,12 +132,13 @@ export default function CustomizeOrderPage({ onAddToCart }) {
   const product = state?.product;
 
   const [activeImage, setActiveImage] = useState(0);
-  const [fabricSource, setFabricSource] = useState("SAGA_FABRIC"); // "SAGA_FABRIC" | "CUSTOMER_FABRIC"
+  const [fabricSource, setFabricSource] = useState("SAGA_FABRIC");
   const [fabricHandover, setFabricHandover] = useState("STUDIO_DROPOFF");
   const [selectedSize, setSelectedSize] = useState("M");
   const [quantity, setQuantity] = useState(1);
   const [color, setColor] = useState("Royal Emerald");
   const [measurementPayload, setMeasurementPayload] = useState({});
+  const [showSizeChart, setShowSizeChart] = useState(false);
 
   // Neck Type State
   const [frontNeck, setFrontNeck] = useState("Round Neck");
@@ -576,9 +594,36 @@ export default function CustomizeOrderPage({ onAddToCart }) {
               </div>
             )}
 
-            <label style={{ fontWeight: 700, fontSize: "0.92rem" }}>
-              Select Size:
-            </label>
+            {/* Select Size Header + Size Chart Link */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "8px",
+              }}
+            >
+              <label style={{ fontWeight: 700, fontSize: "0.92rem" }}>
+                Select Size:
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowSizeChart(true)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  color: "var(--emerald-primary, #1b4332)",
+                  fontSize: "0.84rem",
+                  fontWeight: 700,
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                }}
+              >
+                Size Chart
+              </button>
+            </div>
+
             <div className="size-selector" style={{ flexWrap: "wrap" }}>
               {SIZE_OPTIONS.map((sz) => (
                 <button
@@ -644,18 +689,11 @@ export default function CustomizeOrderPage({ onAddToCart }) {
 
                 {needsConsultation && (
                   <>
-                    <div
-                      className="input-group"
-                      style={{ marginBottom: "10px" }}
-                    >
-                      <label>Select Consultation Date</label>
-                      <input
-                        type="date"
-                        value={consultationDate}
-                        min={new Date().toISOString().split("T")[0]}
-                        onChange={(e) => setConsultationDate(e.target.value)}
-                      />
-                    </div>
+                    <BoutiqueDatePicker
+                      value={consultationDate}
+                      minDate={new Date().toISOString().split("T")[0]}
+                      onChange={(iso) => setConsultationDate(iso)}
+                    />
 
                     <label
                       style={{
@@ -759,6 +797,161 @@ export default function CustomizeOrderPage({ onAddToCart }) {
           </form>
         </div>
       </div>
+
+      {/* Size Chart Popup Modal */}
+      {showSizeChart && (
+        <div
+          onClick={() => setShowSizeChart(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1300,
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: "#faf8f5",
+              borderRadius: "16px",
+              width: "100%",
+              maxWidth: "540px",
+              padding: "24px",
+              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.28)",
+              border: "1px solid #e5e0d8",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "14px",
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    color: "#c5a059",
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                  }}
+                >
+                  SAGA Boutique
+                </span>
+                <h3 style={{ margin: "2px 0 0 0", color: "#1b4332" }}>
+                  Standard Size Chart (Inches)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSizeChart(false)}
+                aria-label="Close size chart"
+                style={{
+                  background: "none",
+                  border: "none",
+                  fontSize: "1.3rem",
+                  cursor: "pointer",
+                  color: "#4b5563",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  backgroundColor: "#ffffff",
+                  borderRadius: "10px",
+                  overflow: "hidden",
+                  border: "1px solid #e5e0d8",
+                  fontSize: "0.88rem",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      backgroundColor: "#1b4332",
+                      color: "#ffffff",
+                      textAlign: "left",
+                    }}
+                  >
+                    <th style={{ padding: "10px 12px" }}>Size</th>
+                    <th style={{ padding: "10px 12px" }}>Bust</th>
+                    <th style={{ padding: "10px 12px" }}>Waist</th>
+                    <th style={{ padding: "10px 12px" }}>Hip</th>
+                    <th style={{ padding: "10px 12px" }}>Shoulder</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SIZE_CHART_DATA.map((row) => {
+                    const isSelected = selectedSize === row.size;
+                    return (
+                      <tr
+                        key={row.size}
+                        onClick={() => {
+                          setSelectedSize(row.size);
+                          setShowSizeChart(false);
+                        }}
+                        title={`Click to select size ${row.size}`}
+                        style={{
+                          cursor: "pointer",
+                          backgroundColor: isSelected ? "#e7f3ee" : "#ffffff",
+                          borderTop: "1px solid #f0ece3",
+                          fontWeight: isSelected ? 700 : 500,
+                        }}
+                      >
+                        <td
+                          style={{
+                            padding: "10px 12px",
+                            fontWeight: 700,
+                            color: "#1b4332",
+                          }}
+                        >
+                          {row.size}
+                        </td>
+                        <td style={{ padding: "10px 12px" }}>{row.bust}</td>
+                        <td style={{ padding: "10px 12px" }}>{row.waist}</td>
+                        <td style={{ padding: "10px 12px" }}>{row.hip}</td>
+                        <td style={{ padding: "10px 12px" }}>{row.shoulder}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <p
+              style={{
+                fontSize: "0.78rem",
+                color: "#6b7280",
+                margin: "12px 0 16px 0",
+              }}
+            >
+              Tap any row to select that size. For a tailored fit between sizes,
+              choose <strong>Customised Size</strong>.
+            </p>
+
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setShowSizeChart(false)}
+              style={{ width: "100%", padding: "10px" }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

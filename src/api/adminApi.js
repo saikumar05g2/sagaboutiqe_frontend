@@ -48,4 +48,9 @@ export const adminApi = {
   deleteConsultationSlot: (id) =>
     apiClient.delete(`/admin/consultation-slots/${id}`),
   deleteProduct: (id) => apiClient.delete(`/admin/products/${id}`),
+  getNotifications: () => apiClient.get("/admin/notifications"),
+  markNotificationRead: (id) =>
+    apiClient.patch(`/admin/notifications/${id}/read`),
+  markAllNotificationsRead: () =>
+    apiClient.patch("/admin/notifications/read-all"),
 };
