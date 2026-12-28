@@ -26,4 +26,26 @@ export const adminApi = {
     apiClient.put(`/admin/offline-customers/${id}`, data),
   deleteOfflineCustomer: (id) =>
     apiClient.delete(`/admin/offline-customers/${id}`),
+  quoteOrderPrice: (orderId, totalAmount) =>
+    apiClient.patch(`/admin/orders/${orderId}/quote-price`, { totalAmount }),
+  uploadOrderItemFabricImage: (orderId, itemId, fabricImage) =>
+    apiClient.post(`/admin/orders/${orderId}/items/${itemId}/fabric-image`, {
+      fabricImage,
+    }),
+  updateOrderPaymentStatus: (orderId, paymentStatus, advanceAmount = 0) =>
+    apiClient.patch(`/admin/orders/${orderId}/payment-status`, {
+      paymentStatus,
+      advanceAmount,
+    }),
+  getConsultationSlots: (date) =>
+    apiClient.get("/admin/consultation-slots", {
+      params: date ? { date } : {},
+    }),
+  createConsultationSlots: (payload) =>
+    apiClient.post("/admin/consultation-slots", payload),
+  updateConsultationSlot: (id, payload) =>
+    apiClient.patch(`/admin/consultation-slots/${id}`, payload),
+  deleteConsultationSlot: (id) =>
+    apiClient.delete(`/admin/consultation-slots/${id}`),
+  deleteProduct: (id) => apiClient.delete(`/admin/products/${id}`),
 };

@@ -33,8 +33,17 @@ export default function CartPage({
   const navigate = useNavigate();
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalAmount = cart.reduce(
-    (sum, item) => sum + item.product.basePrice * item.quantity,
+  const hasQuoteItem = cart.some(
+    (item) =>
+      item.product.showPrice === false ||
+      item.fabricSource === "CUSTOMER_FABRIC",
+  );
+  const pricedSubtotal = cart.reduce(
+    (sum, item) =>
+      sum +
+      (item.product.showPrice === false
+        ? 0
+        : item.product.basePrice * item.quantity),
     0,
   );
 
@@ -156,13 +165,34 @@ export default function CartPage({
           productId: item.product.id,
           quantity: item.quantity,
           selectedSize: item.selectedSize,
+          fabricSource: item.fabricSource || "SAGA_FABRIC",
+          fabricHandover: item.fabricHandover || "",
           selectedColor: item.selectedColor,
+          frontNeck:
+            item.frontNeck || item.measurementSnapshot?.frontNeck || "",
+          backNeck: item.backNeck || item.measurementSnapshot?.backNeck || "",
           measurementSnapshot: item.measurementSnapshot,
           stitchingNotes: item.stitchingNotes,
         })),
       };
 
       const { data } = await storeApi.createCheckout(payload);
+
+      // Quote-based customisation request (price set by admin later)
+      if (
+        data.pendingQuote ||
+        data.order?.paymentStatus === "PENDING_QUOTE" ||
+        !data.razorpay
+      ) {
+        onClearCart();
+        await showModal({
+          title: "Customisation Request Submitted!",
+          message: `Thank you! Your request ${data.order.orderNumber} has been received by our master tailors. The final price will be displayed in My Orders once customisation details are reviewed.`,
+          confirmText: "View My Orders",
+        });
+        navigate("/my-orders");
+        return;
+      }
 
       if (data.mockMode) {
         onClearCart();
@@ -241,10 +271,15 @@ export default function CartPage({
 
           {cart.map((item) => {
             const imgs = item.product.images || [];
+            const isQuoteOnly = item.product.showPrice === false;
             const activeCover =
               previewOverrides[item.cartItemId] ||
               imgs[0] ||
               "https://placehold.co/200x240/F0ECE3/1E1E1E?text=SAGA";
+            const frontNeck =
+              item.frontNeck || item.measurementSnapshot?.frontNeck;
+            const backNeck =
+              item.backNeck || item.measurementSnapshot?.backNeck;
 
             return (
               <div className="cart-row" key={item.cartItemId}>
@@ -276,8 +311,17 @@ export default function CartPage({
                 <div className="cart-info-col">
                   <div className="cart-item-title-row">
                     <h3 className="cart-item-title">{item.product.name}</h3>
-                    <span className="cart-item-price">
-                      ₹{item.product.basePrice * item.quantity}
+                    <span
+                      className="cart-item-price"
+                      style={
+                        isQuoteOnly
+                          ? { fontSize: "0.88rem", color: "#92400E" }
+                          : undefined
+                      }
+                    >
+                      {isQuoteOnly
+                        ? "Depends on model"
+                        : `₹${item.product.basePrice * item.quantity}`}
                     </span>
                   </div>
 
@@ -297,9 +341,54 @@ export default function CartPage({
                       Color: {item.selectedColor}
                     </span>
                     <span className="meta-chip">
-                      Unit Price: ₹{item.product.basePrice}
+                      {item.fabricSource === "CUSTOMER_FABRIC"
+                        ? "Own Fabric (Stitching Quoted)"
+                        : "SAGA Fabric"}
                     </span>
+                    <span className="meta-chip">
+                      {isQuoteOnly
+                        ? "Price: Quoted after customisation"
+                        : `Unit Price: ₹${item.product.basePrice}`}
+                    </span>
+                    {(frontNeck || backNeck) && (
+                      <span
+                        className="meta-chip"
+                        style={{
+                          backgroundColor: "#E7F3EE",
+                          color: "var(--emerald-primary)",
+                          borderColor: "var(--emerald-primary)",
+                        }}
+                      >
+                        Front: {frontNeck || "—"} • Back: {backNeck || "—"}
+                      </span>
+                    )}
                   </div>
+
+                  {item.selectedSize === "HOME_MEASUREMENT" &&
+                    item.measurementSnapshot && (
+                      <div className="custom-fit-box">
+                        <strong>🏠 Home Measurement (Hyderabad Visit): </strong>
+                        {item.measurementSnapshot.area} (
+                        {item.measurementSnapshot.pincode}) •{" "}
+                        {item.measurementSnapshot.preferredDate} (
+                        {item.measurementSnapshot.timeSlot})
+                        {item.measurementSnapshot.sampleGarment && (
+                          <div style={{ marginTop: "3px", color: "#166534" }}>
+                            ✓ Reference sample outfit ready for tailor
+                          </div>
+                        )}
+                        {item.stitchingNotes && (
+                          <div
+                            style={{
+                              marginTop: "4px",
+                              color: "var(--text-muted)",
+                            }}
+                          >
+                            <em>Note: {item.stitchingNotes}</em>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                   {item.selectedSize === "CUSTOMISED" &&
                     item.measurementSnapshot?.measurements && (
@@ -357,6 +446,8 @@ export default function CartPage({
                     <button
                       type="button"
                       className="remove-link-btn"
+                      title="Remove item"
+                      aria-label="Remove item from bag"
                       onClick={() => {
                         onRemoveItem(item.cartItemId);
                         showSnackbar("Item removed from bag.", "success");
@@ -391,7 +482,13 @@ export default function CartPage({
 
           <div className="summary-row">
             <span>Items ({totalItems}):</span>
-            <span>₹{totalAmount}</span>
+            <span>
+              {hasQuoteItem
+                ? pricedSubtotal > 0
+                  ? `₹${pricedSubtotal} + Quote`
+                  : "Depends on model"
+                : `₹${pricedSubtotal}`}
+            </span>
           </div>
           <div className="summary-row">
             <span>Bespoke Tailoring & QC:</span>
@@ -404,8 +501,39 @@ export default function CartPage({
 
           <div className="summary-total-row">
             <span>Order Total:</span>
-            <span>₹{totalAmount}</span>
+            <span
+              style={
+                hasQuoteItem
+                  ? { fontSize: "0.95rem", color: "#92400E" }
+                  : undefined
+              }
+            >
+              {hasQuoteItem
+                ? pricedSubtotal > 0
+                  ? `₹${pricedSubtotal} + Custom Quote`
+                  : "Quoted after customisation"
+                : `₹${pricedSubtotal}`}
+            </span>
           </div>
+
+          {hasQuoteItem && (
+            <p
+              style={{
+                fontSize: "0.8rem",
+                color: "#92400E",
+                backgroundColor: "#FEF3C7",
+                border: "1px solid #F59E0B",
+                borderRadius: "8px",
+                padding: "8px 10px",
+                margin: "0 0 14px 0",
+                lineHeight: 1.45,
+              }}
+            >
+              Your bag includes custom-quoted outfit(s). No payment is collected
+              right now—our team will confirm the final price once customisation
+              is reviewed.
+            </p>
+          )}
 
           {/* Multi-Address Selector & Inline Add */}
           <div className="checkout-address-box">
@@ -477,7 +605,7 @@ export default function CartPage({
                     <label>Address Name / Tag *</label>
                     <input
                       type="text"
-                      placeholder="e.g., Vizag, Hyderabad, Bangalore"
+                      placeholder="e.g., Home, Office, Manikonda"
                       value={newAddress.label}
                       onChange={(e) =>
                         setNewAddress({ ...newAddress, label: e.target.value })
@@ -536,7 +664,7 @@ export default function CartPage({
                     <label>Street / Colony *</label>
                     <input
                       type="text"
-                      placeholder="e.g., MVP Colony / Indiranagar"
+                      placeholder="e.g., Manikonda / Gachibowli"
                       value={newAddress.street}
                       onChange={(e) =>
                         setNewAddress({ ...newAddress, street: e.target.value })
@@ -549,7 +677,7 @@ export default function CartPage({
                     <label>City *</label>
                     <input
                       type="text"
-                      placeholder="e.g., Visakhapatnam / Hyderabad"
+                      placeholder="e.g., Hyderabad"
                       value={newAddress.city}
                       onChange={(e) =>
                         setNewAddress({ ...newAddress, city: e.target.value })
@@ -597,7 +725,9 @@ export default function CartPage({
           >
             {submitting
               ? "Processing Order..."
-              : `Proceed to Buy (${totalItems} ${totalItems === 1 ? "item" : "items"})`}
+              : hasQuoteItem
+                ? "Place Customisation Request (Price After Review)"
+                : `Proceed to Buy (${totalItems} ${totalItems === 1 ? "item" : "items"})`}
           </button>
         </form>
       </div>

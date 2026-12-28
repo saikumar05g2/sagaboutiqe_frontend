@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { adminApi } from "../api/adminApi";
 import { storeApi } from "../api/storeApi";
 import { useFeedback } from "../components/FeedbackContext";
@@ -8,8 +9,16 @@ import MeasurementSpecCell from "../components/MeasurementSpecCell";
 import "../styles/AdminDashboard.css";
 import "../styles/MeasurementForm.css";
 import "../styles/CartAndGallery.css";
+import VideoConsultationsAdmin from "../components/VideoConsultationsAdmin";
+
+const HANDOVER_LABELS = {
+  STUDIO_DROPOFF: "Manikonda Studio Drop-off",
+  HOME_VISIT_PICKUP: "Home Visit Pickup",
+  COURIER: "Courier to Boutique",
+};
 
 export default function AdminDashboardPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState("OFFLINE_LIST");
   const [products, setProducts] = useState([]);
   const [qtyDrafts, setQtyDrafts] = useState({});
@@ -24,6 +33,7 @@ export default function AdminDashboardPage() {
   const [measurementFields, setMeasurementFields] = useState([]);
   const [newField, setNewField] = useState({ label: "", genderType: "WOMEN" });
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingFabricId, setUploadingFabricId] = useState(null);
   const fileInputRef = useRef(null);
   const editFileInputRef = useRef(null);
   const { showSnackbar, confirmModal, promptModal } = useFeedback();
@@ -34,6 +44,7 @@ export default function AdminDashboardPage() {
     name: "",
     category: "",
     basePrice: "",
+    showPrice: true,
     stockQuantity: 0,
     description: "",
     images: [],
@@ -44,6 +55,7 @@ export default function AdminDashboardPage() {
     name: "",
     category: "",
     basePrice: "",
+    showPrice: true,
     stockQuantity: "10",
     description: "",
     images: [],
@@ -80,6 +92,77 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     refreshData();
   }, []);
+
+  const handleUploadFabricImage = async (orderId, itemId, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingFabricId(itemId);
+    try {
+      const compressed = await compressImage(file);
+      await adminApi.uploadOrderItemFabricImage(orderId, itemId, compressed);
+      showSnackbar(
+        "SAGA fabric photo uploaded & shared with the customer!",
+        "success",
+      );
+      refreshData();
+    } catch (err) {
+      showSnackbar(
+        err.response?.data?.message || "Failed to upload fabric photo.",
+        "error",
+      );
+    } finally {
+      setUploadingFabricId(null);
+      e.target.value = "";
+    }
+  };
+
+  const handleUpdatePaymentStatus = async (order, newStatus) => {
+    let advanceAmount = 0;
+
+    if (newStatus === "ADVANCE_PAID") {
+      const val = await promptModal({
+        title: `Advance Paid — ${order.orderNumber}`,
+        message: `Total order amount is ₹${order.totalAmount}. Enter the advance amount paid (₹):`,
+        placeholder: "e.g., 2000",
+        confirmText: "Save Advance Payment",
+      });
+      if (!val) return;
+
+      advanceAmount = Number(val);
+      if (Number.isNaN(advanceAmount) || advanceAmount <= 0) {
+        showSnackbar("Please enter a valid positive advance amount.", "error");
+        return;
+      }
+      if (advanceAmount > order.totalAmount) {
+        showSnackbar(
+          "Advance amount cannot exceed the total order amount.",
+          "error",
+        );
+        return;
+      }
+    }
+
+    try {
+      await adminApi.updateOrderPaymentStatus(
+        order.id,
+        newStatus,
+        advanceAmount,
+      );
+      showSnackbar(
+        newStatus === "ADVANCE_PAID"
+          ? `Order ${order.orderNumber}: Advance ₹${advanceAmount} recorded!`
+          : `Order ${order.orderNumber} payment marked as ${newStatus.replace("_", " ")}.`,
+        "success",
+      );
+      refreshData();
+    } catch (err) {
+      showSnackbar(
+        err.response?.data?.message || "Failed to update payment status.",
+        "error",
+      );
+    }
+  };
 
   const handleAddMeasurementField = async (e) => {
     e.preventDefault();
@@ -139,12 +222,34 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleDeleteProduct = async (product) => {
+    const ok = await confirmModal({
+      title: "Delete Outfit",
+      message: `Are you sure you want to permanently delete "${product.name}"?`,
+      confirmText: "Delete Outfit",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    try {
+      await adminApi.deleteProduct(product.id);
+      showSnackbar(`"${product.name}" deleted.`, "success");
+      refreshData();
+    } catch (err) {
+      showSnackbar(
+        err.response?.data?.message || "Failed to delete outfit.",
+        "error",
+      );
+    }
+  };
+
   const openEditProductModal = (product) => {
     setEditingProduct(product);
     setEditForm({
       name: product.name || "",
       category: product.category || (categories[0]?.slug ?? ""),
       basePrice: product.basePrice ?? "",
+      showPrice: product.showPrice !== false,
       stockQuantity: product.stockQuantity ?? 0,
       description: product.description || "",
       images: Array.isArray(product.images) ? [...product.images] : [],
@@ -193,7 +298,8 @@ export default function AdminDashboardPage() {
       await adminApi.updateProductStock(editingProduct.id, {
         name: editForm.name,
         category: editForm.category,
-        basePrice: Number(editForm.basePrice),
+        showPrice: editForm.showPrice,
+        basePrice: editForm.basePrice === "" ? 0 : Number(editForm.basePrice),
         stockQuantity: Number(editForm.stockQuantity),
         description: editForm.description,
         images: editForm.images,
@@ -294,11 +400,15 @@ export default function AdminDashboardPage() {
 
     setSubmitting(true);
     try {
-      await adminApi.addStock(stock);
+      await adminApi.addStock({
+        ...stock,
+        basePrice: stock.basePrice === "" ? 0 : Number(stock.basePrice),
+      });
       setStock({
         name: "",
         category: categories[0]?.slug || "",
         basePrice: "",
+        showPrice: true,
         stockQuantity: "10",
         description: "",
         images: [],
@@ -366,6 +476,37 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleQuotePrice = async (order) => {
+    const val = await promptModal({
+      title: `Set Final Price — ${order.orderNumber}`,
+      message:
+        "Enter the final customized price (₹) to display to the customer.",
+      placeholder: "e.g., 4500",
+      confirmText: "Publish Final Price",
+    });
+    if (!val) return;
+
+    const numericPrice = Number(val);
+    if (Number.isNaN(numericPrice) || numericPrice <= 0) {
+      showSnackbar("Please enter a valid positive price.", "error");
+      return;
+    }
+
+    try {
+      await adminApi.quoteOrderPrice(order.id, numericPrice);
+      showSnackbar(
+        `Final price ₹${numericPrice} published for ${order.orderNumber}!`,
+        "success",
+      );
+      refreshData();
+    } catch (err) {
+      showSnackbar(
+        err.response?.data?.message || "Failed to publish final price.",
+        "error",
+      );
+    }
+  };
+
   const filteredOnlineCustomers = customers.filter(
     (c) =>
       c.name.toLowerCase().includes(onlineNameFilter.trim().toLowerCase()) &&
@@ -397,6 +538,7 @@ export default function AdminDashboardPage() {
           { id: "STOCK", label: "Add New Stock" },
           { id: "CATEGORIES", label: "Manage Categories" },
           { id: "MEASUREMENTS", label: "Measurement Fields" },
+          { id: "CONSULTATIONS", label: "Video Consultations" },
         ].map((t) => (
           <button
             key={t.id}
@@ -438,7 +580,7 @@ export default function AdminDashboardPage() {
           }}
         />
       )}
-
+      {tab === "CONSULTATIONS" && <VideoConsultationsAdmin />}
       {tab === "MEASUREMENTS" && (
         <div>
           <form
@@ -669,7 +811,21 @@ export default function AdminDashboardPage() {
                   </td>
                   <td>
                     <strong>{p.name}</strong>
-                    <div>₹{p.basePrice}</div>
+                    <div>
+                      {p.showPrice === false ? (
+                        <span
+                          style={{
+                            fontSize: "0.8rem",
+                            color: "#92400E",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Price depends on the model
+                        </span>
+                      ) : (
+                        `₹${p.basePrice}`
+                      )}
+                    </div>
                   </td>
                   <td>
                     <code>{p.category}</code>
@@ -729,6 +885,14 @@ export default function AdminDashboardPage() {
                       >
                         Edit
                       </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        style={{ padding: "8px 14px" }}
+                        onClick={() => handleDeleteProduct(p)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -756,6 +920,30 @@ export default function AdminDashboardPage() {
             />
           </div>
 
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              fontSize: "0.9rem",
+              fontWeight: 600,
+              marginBottom: "14px",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={stock.showPrice}
+              onChange={(e) =>
+                setStock({ ...stock, showPrice: e.target.checked })
+              }
+            />
+            <span>
+              Display price on storefront (uncheck for &quot;Depends on the
+              model&quot;)
+            </span>
+          </label>
+
           <div className="measure-grid">
             <div className="input-group">
               <label>Category</label>
@@ -775,16 +963,24 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="input-group">
-              <label>Base Price (₹)</label>
+              <label>
+                {stock.showPrice
+                  ? "Base Price (₹) *"
+                  : "Estimated Price (₹, Optional)"}
+              </label>
               <input
                 type="number"
-                min="1"
-                placeholder="5000"
+                min={stock.showPrice ? "1" : "0"}
+                placeholder={
+                  stock.showPrice
+                    ? "5000"
+                    : "Leave blank — quoted after customisation"
+                }
                 value={stock.basePrice}
                 onChange={(e) =>
                   setStock({ ...stock, basePrice: e.target.value })
                 }
-                required
+                required={stock.showPrice}
               />
             </div>
 
@@ -923,34 +1119,247 @@ export default function AdminDashboardPage() {
               <tr key={o.id}>
                 <td>
                   <strong>{o.orderNumber}</strong>
-                  <div>
-                    ₹{o.totalAmount} • {o.paymentStatus}
+                  <div style={{ marginTop: "2px", fontWeight: 600 }}>
+                    {o.paymentStatus === "PENDING_QUOTE" ? (
+                      <span style={{ color: "#92400E" }}>Pending Quote</span>
+                    ) : (
+                      `Total: ₹${o.totalAmount}`
+                    )}
                   </div>
+
+                  {o.paymentStatus === "ADVANCE_PAID" && (
+                    <div
+                      style={{
+                        fontSize: "0.78rem",
+                        marginTop: "2px",
+                        color: "#1D4ED8",
+                      }}
+                    >
+                      Advance: <strong>₹{o.advanceAmount || 0}</strong> •
+                      Balance:{" "}
+                      <strong>
+                        ₹
+                        {Math.max(
+                          0,
+                          (o.totalAmount || 0) - (o.advanceAmount || 0),
+                        )}
+                      </strong>
+                    </div>
+                  )}
+
+                  <select
+                    value={o.paymentStatus}
+                    disabled={o.status === "CANCELLED"}
+                    onChange={(e) =>
+                      handleUpdatePaymentStatus(o, e.target.value)
+                    }
+                    style={{
+                      marginTop: "6px",
+                      padding: "4px 6px",
+                      fontSize: "0.78rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--border)",
+                      display: "block",
+                    }}
+                  >
+                    <option value="PENDING_QUOTE">Pending Quote</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="ADVANCE_PAID">Advance Paid</option>
+                    <option value="PAID">Full Amount Paid</option>
+                  </select>
+
+                  {o.paymentStatus === "PENDING_QUOTE" && (
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{
+                        padding: "5px 10px",
+                        fontSize: "0.78rem",
+                        marginTop: "6px",
+                      }}
+                      onClick={() => handleQuotePrice(o)}
+                    >
+                      Set Final Price
+                    </button>
+                  )}
                 </td>
-                <td>
+                <td style={{ maxWidth: "240px" }}>
                   <strong>{o.user?.name}</strong>
                   <div>{o.user?.phone}</div>
+                  {o.shippingAddress && (
+                    <div
+                      style={{
+                        fontSize: "0.78rem",
+                        color: "var(--text-muted)",
+                        marginTop: "6px",
+                        lineHeight: 1.4,
+                        whiteSpace: "pre-line",
+                      }}
+                    >
+                      <strong style={{ color: "var(--text-charcoal)" }}>
+                        Address:
+                      </strong>{" "}
+                      {o.shippingAddress}
+                    </div>
+                  )}
                 </td>
                 <td>
-                  {o.items?.map((it, idx) => (
-                    <div key={idx} style={{ marginBottom: "10px" }}>
-                      <div style={{ marginBottom: "4px" }}>
-                        <strong>{it.product?.name}</strong> — Size:{" "}
-                        <strong>{it.selectedSize}</strong> (Qty: {it.quantity})
+                  {o.items?.map((it, idx) => {
+                    const isCustomerFabric =
+                      it.measurementSnapshot?.fabricSource ===
+                      "CUSTOMER_FABRIC";
+                    const handoverLabel =
+                      HANDOVER_LABELS[it.measurementSnapshot?.fabricHandover] ||
+                      "Manikonda Studio Drop-off";
+                    const fabricImage = it.measurementSnapshot?.fabricImage;
+
+                    return (
+                      <div key={idx} style={{ marginBottom: "12px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          <strong>{it.product?.name}</strong>
+                          <button
+                            type="button"
+                            className="addr-action-link"
+                            style={{ fontSize: "0.78rem", padding: 0 }}
+                            onClick={() =>
+                              navigate(`/customize/${it.product?.id}`, {
+                                state: { product: it.product, categories },
+                              })
+                            }
+                          >
+                            View Product ↗
+                          </button>
+                          <span style={{ fontSize: "0.85rem" }}>
+                            — Size: <strong>{it.selectedSize}</strong> (Qty:{" "}
+                            {it.quantity})
+                          </span>
+                        </div>
+
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: "inline-block",
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              padding: "2px 8px",
+                              borderRadius: "999px",
+                              backgroundColor: isCustomerFabric
+                                ? "#FEF3C7"
+                                : "#DCFCE7",
+                              color: isCustomerFabric ? "#92400E" : "#166534",
+                            }}
+                          >
+                            {isCustomerFabric
+                              ? `Own Fabric • ${handoverLabel}`
+                              : "SAGA Fabric"}
+                          </span>
+
+                          {(it.measurementSnapshot?.frontNeck ||
+                            it.measurementSnapshot?.backNeck) && (
+                            <span
+                              style={{
+                                display: "inline-block",
+                                fontSize: "0.75rem",
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                backgroundColor: "#E7F3EE",
+                                color: "var(--emerald-primary)",
+                              }}
+                            >
+                              Front: {it.measurementSnapshot?.frontNeck || "—"}{" "}
+                              • Back: {it.measurementSnapshot?.backNeck || "—"}
+                            </span>
+                          )}
+
+                          {!isCustomerFabric && (
+                            <label
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                fontSize: "0.76rem",
+                                fontWeight: 600,
+                                color: "var(--emerald-primary)",
+                                cursor: "pointer",
+                                border: "1px dashed var(--emerald-primary)",
+                                borderRadius: "6px",
+                                padding: "2px 8px",
+                              }}
+                            >
+                              <input
+                                type="file"
+                                accept="image/*"
+                                style={{ display: "none" }}
+                                disabled={uploadingFabricId === it.id}
+                                onChange={(e) =>
+                                  handleUploadFabricImage(o.id, it.id, e)
+                                }
+                              />
+                              {uploadingFabricId === it.id
+                                ? "Uploading..."
+                                : fabricImage
+                                  ? "Replace Fabric Photo"
+                                  : "+ Upload Fabric Photo"}
+                            </label>
+                          )}
+                        </div>
+
+                        {!isCustomerFabric && fabricImage && (
+                          <a
+                            href={fabricImage}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-block",
+                              marginBottom: "6px",
+                            }}
+                            title="Click to view full fabric photo"
+                          >
+                            <img
+                              src={fabricImage}
+                              alt="SAGA Fabric"
+                              style={{
+                                width: "54px",
+                                height: "54px",
+                                objectFit: "cover",
+                                borderRadius: "6px",
+                                border: "1px solid var(--border)",
+                              }}
+                            />
+                          </a>
+                        )}
+
+                        {it.selectedSize === "CUSTOMISED" && (
+                          <MeasurementSpecCell
+                            customerName={o.user?.name || "Online Customer"}
+                            subtitle={`Order #${o.orderNumber} • ${it.product?.name}`}
+                            unit={it.measurementSnapshot?.unit || "INCHES"}
+                            measurements={
+                              it.measurementSnapshot?.measurements || {}
+                            }
+                            notes={it.stitchingNotes}
+                          />
+                        )}
                       </div>
-                      {it.selectedSize === "CUSTOMISED" && (
-                        <MeasurementSpecCell
-                          customerName={o.user?.name || "Online Customer"}
-                          subtitle={`Order #${o.orderNumber} • ${it.product?.name}`}
-                          unit={it.measurementSnapshot?.unit || "INCHES"}
-                          measurements={
-                            it.measurementSnapshot?.measurements || {}
-                          }
-                          notes={it.stitchingNotes}
-                        />
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </td>
                 <td>
                   <select
@@ -1067,6 +1476,30 @@ export default function AdminDashboardPage() {
                 />
               </div>
 
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: "0.9rem",
+                  fontWeight: 600,
+                  marginBottom: "14px",
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={editForm.showPrice}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, showPrice: e.target.checked })
+                  }
+                />
+                <span>
+                  Display price on storefront (uncheck for &quot;Depends on the
+                  model&quot;)
+                </span>
+              </label>
+
               <div className="measure-grid">
                 <div className="input-group">
                   <label>Category *</label>
@@ -1092,15 +1525,22 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="input-group">
-                  <label>Base Price (₹) *</label>
+                  <label>
+                    {editForm.showPrice
+                      ? "Base Price (₹) *"
+                      : "Estimated Price (₹, Optional)"}
+                  </label>
                   <input
                     type="number"
-                    min="1"
+                    min={editForm.showPrice ? "1" : "0"}
+                    placeholder={
+                      editForm.showPrice ? "5000" : "Quoted after customisation"
+                    }
                     value={editForm.basePrice}
                     onChange={(e) =>
                       setEditForm({ ...editForm, basePrice: e.target.value })
                     }
-                    required
+                    required={editForm.showPrice}
                   />
                 </div>
 

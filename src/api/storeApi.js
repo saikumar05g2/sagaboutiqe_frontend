@@ -16,4 +16,13 @@ export const storeApi = {
   createCheckout: (data) => apiClient.post("/store/checkout", data),
   verifyPayment: (data) => apiClient.post("/store/verify-payment", data),
   getMyOrders: () => apiClient.get("/store/my-orders"),
+  getAvailableConsultationSlots: (date) =>
+    apiClient.get("/users/consultation-slots", {
+      params: date ? { date } : {},
+    }),
+
+  bookConsultationSlot: (id, notes) =>
+    apiClient.post(`/users/consultation-slots/${id}/book`, { notes }),
+
+  getMyConsultations: () => apiClient.get("/users/my-consultations"),
 };

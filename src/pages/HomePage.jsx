@@ -227,7 +227,23 @@ export default function HomePage() {
                       <p className="product-desc">{item.description}</p>
 
                       <div className="product-footer-row">
-                        <span className="product-price">₹{item.basePrice}</span>
+                        {item.showPrice === false ? (
+                          <span
+                            className="product-price"
+                            style={{
+                              fontSize: "0.85rem",
+                              color: "#92400E",
+                              fontWeight: 600,
+                            }}
+                          >
+                            Price depends on the model
+                          </span>
+                        ) : (
+                          <span className="product-price">
+                            ₹{item.basePrice}
+                          </span>
+                        )}
+
                         {isOutOfStock ? (
                           <button
                             type="button"
