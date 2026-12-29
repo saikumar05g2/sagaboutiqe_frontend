@@ -1,0 +1,511 @@
+@import url("https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap");
+
+.saga-invoice-workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 390px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .saga-invoice-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.saga-invoice-form {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border, #e5e0d8);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.saga-item-editor {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #faf8f5;
+  border: 1px solid #ece6dc;
+}
+
+.saga-item-sr {
+  font-weight: 700;
+  color: #5c3114;
+  padding-top: 6px;
+}
+
+.saga-item-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saga-item-fields input {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #d6cdc0;
+  font-size: 0.85rem;
+}
+
+/* Printable Sheet */
+.saga-invoice-sheet {
+  --saga-brown: #5c3114;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #e6d8c9;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(92, 49, 20, 0.08);
+  color: #2b1d14;
+  font-family: "Segoe UI", Arial, sans-serif;
+  max-width: 794px;
+  min-height: 1050px;
+  margin: 0 auto;
+}
+
+.saga-inv-content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Floral Corners */
+.saga-floral-top {
+  position: absolute;
+  top: -12px;
+  left: -14px;
+  width: 145px;
+  height: auto;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.saga-floral-bottom {
+  position: absolute;
+  bottom: 42px;
+  left: -16px;
+  width: 135px;
+  height: auto;
+  transform: scaleY(-1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Header */
+.saga-inv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26px 34px 12px 58px;
+  gap: 16px;
+}
+
+.saga-inv-brand {
+  flex: 1;
+  text-align: center;
+}
+
+.saga-inv-logo {
+  max-width: 300px;
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  mix-blend-mode: multiply;
+}
+
+.saga-inv-subbrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.saga-line {
+  flex: 1;
+  max-width: 72px;
+  height: 1px;
+  background: #b89878;
+}
+
+.saga-boutiqe-text {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.98rem;
+  letter-spacing: 9px;
+  color: #2b1d14;
+  font-weight: 500;
+}
+
+.saga-inv-title-wrap {
+  text-align: center;
+  min-width: 190px;
+}
+
+.saga-inv-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2.35rem;
+  letter-spacing: 3px;
+  color: var(--saga-brown);
+  font-weight: 600;
+}
+
+.saga-diamond-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px auto 0 auto;
+}
+
+.saga-thin-line {
+  flex: 1;
+  height: 1px;
+  background: #b89878;
+}
+
+.saga-diamond {
+  width: 7px;
+  height: 7px;
+  background: var(--saga-brown);
+  transform: rotate(45deg);
+}
+
+.saga-filigree {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px auto 0 auto;
+}
+
+.saga-filigree-line {
+  flex: 1;
+  height: 1px;
+  background: #b89878;
+}
+
+/* Billed To / Meta */
+.saga-inv-meta-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 14px 36px 20px 44px;
+  gap: 20px;
+}
+
+.saga-inv-billed {
+  flex: 1;
+}
+
+.saga-inv-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #3a2618;
+  border-bottom: 1px solid #b89878;
+  display: inline-block;
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+}
+
+.saga-inv-customer {
+  font-family: "Great Vibes", cursive;
+  font-size: 2.75rem;
+  color: var(--saga-brown);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.saga-inv-contact {
+  font-size: 0.92rem;
+  color: #2b1d14;
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saga-inv-vline {
+  width: 1px;
+  background: #d7c3b0;
+}
+
+.saga-inv-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+}
+
+.saga-inv-meta-item {
+  display: grid;
+  grid-template-columns: 34px 92px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.saga-icon-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #bfa48c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffaf5;
+}
+
+.saga-inv-meta-key {
+  font-weight: 600;
+  color: #3a2618;
+}
+
+.saga-inv-meta-val {
+  color: #2b1d14;
+  font-weight: 500;
+}
+
+/* Rounded Bordered Table */
+.saga-inv-table-wrap {
+  margin: 0 34px;
+  border: 1.2px solid #bfa48c;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.saga-inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.saga-inv-table thead {
+  display: table-header-group; /* Repeats header on page 2+ */
+}
+
+.saga-inv-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.saga-inv-table thead th {
+  background: var(--saga-brown);
+  color: #ffffff;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  padding: 10px 10px;
+  border-right: 1px solid #754422;
+}
+
+.saga-inv-table thead th:first-child {
+  white-space: nowrap;
+}
+
+.saga-inv-table thead th:last-child {
+  border-right: none;
+}
+
+.saga-inv-table tbody td {
+  padding: 9px 10px;
+  border-top: 1px solid #d5bfa9;
+  border-right: 1px solid #d5bfa9;
+  vertical-align: top;
+}
+
+.saga-inv-table tbody td:last-child {
+  border-right: none;
+}
+
+.saga-inv-desc {
+  font-weight: 600;
+  color: #2b1d14;
+}
+
+.saga-inv-note {
+  font-size: 0.8rem;
+  color: #4e3b2e;
+  margin-top: 2px;
+}
+
+.saga-inv-empty-row td {
+  height: 46px;
+}
+
+/* Auto-compact mode when invoice has 9+ items */
+.saga-invoice-sheet.saga-compact .saga-inv-table tbody td {
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+
+.saga-invoice-sheet.saga-compact .saga-inv-table thead th {
+  padding: 7px 8px;
+  font-size: 0.8rem;
+}
+
+.saga-invoice-sheet.saga-compact .saga-inv-header {
+  padding: 16px 34px 8px 54px;
+}
+
+.saga-invoice-sheet.saga-compact .saga-inv-meta-row {
+  padding: 8px 36px 12px 44px;
+}
+
+/* Keep Thank You + Totals + Taglines + Footer TOGETHER (never split across pages) */
+.saga-inv-keep-together {
+  margin-top: auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.saga-inv-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 34px 16px 56px;
+  gap: 20px;
+}
+
+.saga-inv-thanks {
+  flex: 1;
+  text-align: center;
+}
+
+.saga-inv-script {
+  font-family: "Great Vibes", cursive;
+  font-size: 2.5rem;
+  color: var(--saga-brown);
+  line-height: 1;
+}
+
+.saga-inv-thanks-sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.6px;
+  color: #3a2618;
+  margin: 8px 0 0 0;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.saga-inv-totals {
+  width: 315px;
+  border: 1.2px solid #bfa48c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.saga-inv-total-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-bottom: 1px solid #d5bfa9;
+  background: #ffffff;
+}
+
+.saga-inv-total-row:last-child {
+  border-bottom: none;
+}
+
+.saga-inv-balance {
+  background: var(--saga-brown);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* Taglines */
+.saga-inv-taglines {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 6px 34px 18px 34px;
+  font-size: 0.72rem;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  color: #3a2618;
+}
+
+.saga-inv-tagline-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.saga-inv-tagline-div {
+  width: 1px;
+  height: 30px;
+  background: #d5bfa9;
+}
+
+/* Dark Brown Footer Bar */
+.saga-inv-footer {
+  position: relative;
+  z-index: 2;
+  background: var(--saga-brown);
+  color: #ffffff;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-style: italic;
+  font-size: 0.88rem;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.saga-footer-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Print Rules */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .saga-invoice-sheet,
+  .saga-invoice-sheet * {
+    visibility: visible;
+  }
+  .saga-invoice-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 285mm;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible; /* Required so multi-page invoices print cleanly */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .saga-inv-table-wrap {
+    overflow: visible; /* Required so table splits cleanly between rows */
+  }
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+}

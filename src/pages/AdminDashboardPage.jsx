@@ -8,6 +8,7 @@ import OfflineCustomersList from "../components/OfflineCustomersList";
 import MeasurementSpecCell from "../components/MeasurementSpecCell";
 import VideoConsultationsAdmin from "../components/VideoConsultationsAdmin";
 import AdminNotificationBell from "../components/AdminNotificationBell";
+import InvoiceGeneratorAdmin from "../components/InvoiceGeneratorAdmin";
 import "../styles/AdminDashboard.css";
 import "../styles/MeasurementForm.css";
 import "../styles/CartAndGallery.css";
@@ -559,6 +560,7 @@ export default function AdminDashboardPage() {
           { id: "CATEGORIES", label: "Manage Categories" },
           { id: "MEASUREMENTS", label: "Measurement Fields" },
           { id: "CONSULTATIONS", label: "Video Consultations" },
+          { id: "INVOICE", label: "Generate Invoice" },
         ].map((t) => (
           <button
             key={t.id}
@@ -601,6 +603,7 @@ export default function AdminDashboardPage() {
         />
       )}
       {tab === "CONSULTATIONS" && <VideoConsultationsAdmin />}
+      {tab === "INVOICE" && <InvoiceGeneratorAdmin orders={orders} />}
       {tab === "MEASUREMENTS" && (
         <div>
           <form
